@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Times Today — New Year Card Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f3;--card:#ffffff;--ink:#16181d;--muted:#667085;--line:#d9dde3;--red:#d73b2f;--red-dark:#b52d22;--warn-bg:#fff4d6;--warn-ink:#7a4b00}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--card:#1f2226;--ink:#f1f3f5;--muted:#9aa3ad;--line:#353a41;--warn-bg:#3d2f10;--warn-ink:#ffd58a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;font-size:17px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1060px;margin:0 auto;padding:22px 18px 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:26px;align-items:start}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:25px;margin:0 0 2px;font-weight:700}
+h1 span{color:var(--red)}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15.5px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label.f{display:block;font-weight:600;margin:16px 0 6px}
+label.f:first-of-type{margin-top:0}
+input[type=text]{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit}
+input[type=text]:focus-visible,button:focus-visible,.pick:focus-within{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:2px}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:1.5px dashed var(--red);border-radius:10px;color:var(--red);font-weight:600;cursor:pointer;text-align:center}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{color:var(--muted);font-size:14.5px;margin:6px 0 0}
+.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+#adjust{margin-top:16px}
+#adjust input{width:100%;accent-color:var(--red)}
+.link{border:0;background:none;padding:0;font:inherit;color:var(--red);text-decoration:underline;cursor:pointer}
+.busy{margin-top:10px;font-size:15px;color:var(--muted)}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.bar.spin i{width:35%;animation:slide 1.1s ease-in-out infinite alternate}
+@keyframes slide{from{margin-left:0}to{margin-left:65%}}
+.go{width:100%;margin-top:22px;padding:15px;border:0;border-radius:10px;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:18px;cursor:pointer}
+.go:hover{background:var(--red-dark)}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.msg{min-height:1.5em;margin:10px 0 0;font-size:15px;color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+<div class="wrap">
+<section>
+  <h1><span>Times Today</span> কার্ড মেকার</h1>
+  <p class="sub">নাম, পদবি আর ছবি দিন। প্রিভিউ দেখে ডাউনলোড করুন।</p>
+  <div class="panel">
+    <label class="f" for="name">নাম</label>
+    <input type="text" id="name" value="MASUM KHAN" maxlength="40" autocomplete="off">
+
+    <label class="f" for="desig">পদবি</label>
+    <input type="text" id="desig" value="EDITOR" maxlength="50" autocomplete="off">
+
+    <label class="f" for="photo">ছবি</label>
+    <label class="pick"><input type="file" id="photo" accept="image/*"><span id="pickText">📷 ছবি আপলোড করুন</span></label>
+    <p class="hint" id="photoHint">যেকোনো ছবি দিন — ব্যাকগ্রাউন্ড নিজে থেকে মুছে যাবে।</p>
+    <div class="busy" id="busy" hidden><div class="bar"><i id="barFill"></i></div><span id="busyText"></span></div>
+    <div class="warn" id="opaqueWarn" hidden>ব্যাকগ্রাউন্ড মোছা যায়নি। ব্যাকগ্রাউন্ড ছাড়া (transparent) PNG ছবি দিন।</div>
+
+    <div id="adjust" hidden>
+      <label class="f" for="size">ছবির সাইজ</label>
+      <input type="range" id="size" min="50" max="180" value="100">
+      <label class="f" for="tsize">লেখার সাইজ</label>
+      <input type="range" id="tsize" min="60" max="160" value="100">
+      <p class="hint">সরাতে চাইলে প্রিভিউতে ছবি বা লেখা ধরে টানুন। <button type="button" class="link" id="reset">আগের জায়গায় ফেরান</button></p>
+    </div>
+
+    <button class="go" id="download" disabled>⬇ কার্ড ডাউনলোড করুন</button>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+</section>
+
+<style>
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+canvas{display:block;width:100%;height:auto;border-radius:6px;touch-action:none}
+canvas.drag{cursor:grabbing}
+.pv{margin:0 0 8px;font-weight:600;color:var(--muted);font-size:15px}
+</style>
+<section class="stage">
+  <p class="pv">প্রিভিউ</p>
+  <canvas id="card" width="1200" height="1500" aria-label="কার্ডের প্রিভিউ"></canvas>
+</section>
+</div>
+
+<script>
+const W = 1200, H = 1500;
+const cv = document.getElementById('card'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const nameEl = $('name'), desigEl = $('desig'), sizeEl = $('size'), tsizeEl = $('tsize'), msg = $('msg');
+const FONT = '"Montserrat","Hind Siliguri",sans-serif';
+
+// Where the person and the text stand in the original design.
+const SLOT = { cx: 865, top: 490, bottom: H };
+const TEXT = { x: 47, nameBase: 1323, nameSize: 53, desigSize: 36, gap: 57, squeeze: 0.955 };
+
+const tpl = new Image();
+let photo = null;            // canvas holding the cut-out person
+let dx = 0, dy = 0;          // photo offset
+let tx = 0, ty = 0;          // text offset
+let textBox = null;          // last drawn text area, for dragging
+
+// ---------- drawing ----------
+function drawLine(text, weight, size, x, baseline, maxW) {
+  if (!text) return 0;
+  do { ctx.font = `${weight} ${size}px ${FONT}`; size -= 1; }
+  while (maxW && ctx.measureText(text).width * TEXT.squeeze > maxW && size > 24);
+  const w = ctx.measureText(text).width * TEXT.squeeze;
+  ctx.save();
+  ctx.translate(x, baseline);
+  ctx.scale(TEXT.squeeze, 1);   // matches the slightly narrow lettering of the original
+  ctx.fillStyle = '#000';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+  return w;
+}
+
+function drawText() {
+  const k = tsizeEl.value / 100;
+  const untouched = k === 1 && tx === 0 && ty === 0;
+  const x = TEXT.x + tx, base = TEXT.nameBase + ty;
+  const maxW = untouched ? 450 : 0;     // in the original spot, long names shrink to stay clear of the photo
+  const w1 = drawLine(nameEl.value.trim().toUpperCase(), 700, TEXT.nameSize * k, x, base, maxW);
+  const w2 = drawLine(desigEl.value.trim().toUpperCase(), 400, TEXT.desigSize * k, x, base + TEXT.gap * k, maxW);
+  const w = Math.max(w1, w2, 120);
+  textBox = { x: x - 20, y: base - TEXT.nameSize * k - 15, w: w + 40, h: (TEXT.nameSize + TEXT.gap) * k + 40 };
+}
+
+function photoRect() {
+  const s = (SLOT.bottom - SLOT.top) / photo.height * (sizeEl.value / 100);
+  const w = photo.width * s, h = photo.height * s;
+  return { x: SLOT.cx - w / 2 + dx, y: SLOT.bottom - h + dy, w, h };
+}
+
+function render(forExport) {
+  ctx.clearRect(0, 0, W, H);
+  if (tpl.complete && tpl.naturalWidth) ctx.drawImage(tpl, 0, 0, W, H);
+  else { ctx.fillStyle = '#f9f5ec'; ctx.fillRect(0, 0, W, H); }
+
+  if (photo) {
+    const r = photoRect();
+    ctx.save();
+    // tuned to the shadow of the original design: dark and close to the body, falling to the left
+    ctx.shadowColor = 'rgba(0,0,0,0.62)';
+    ctx.shadowBlur = 34;
+    ctx.shadowOffsetX = -11;
+    ctx.shadowOffsetY = 2;
+    ctx.drawImage(photo, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  } else if (!forExport) {
+    ctx.save();
+    ctx.setLineDash([14, 12]); ctx.lineWidth = 3; ctx.strokeStyle = '#c9c2b2';
+    ctx.strokeRect(590, 520, 550, 960);
+    ctx.fillStyle = '#a39c8c'; ctx.textAlign = 'center';
+    ctx.font = '600 40px "Hind Siliguri",sans-serif';
+    ctx.fillText('এখানে ছবি বসবে', 865, 1010);
+    ctx.restore();
+  }
+  drawText();
+}
+
+// ---------- photo: cut out the background ----------
+const MODEL = 1024;
+let worker = null, job = 0;
+
+function toCanvas(img, maxSide) {
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+function alreadyCutOut(c) {
+  const t = document.createElement('canvas'); t.width = t.height = 64;
+  const x = t.getContext('2d'); x.drawImage(c, 0, 0, 64, 64);
+  const d = x.getImageData(0, 0, 64, 64).data;
+  let clear = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 20) clear++;
+  return clear > 64 * 64 * 0.05;
+}
+
+// Crop away the empty space around the person so they sit on the card's bottom edge.
+function trim(c) {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    if (d[(y * c.width + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) return c;
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(c, -x0, -y0);
+  return out;
+}
+
+function busy(text, fraction) {
+  $('busy').hidden = !text;
+  $('busyText').textContent = text || '';
+  const bar = $('barFill').parentElement;
+  bar.classList.toggle('spin', fraction == null);
+  $('barFill').style.width = fraction == null ? '' : Math.round(fraction * 100) + '%';
+}
+
+function removeBackground(c) {
+  return new Promise((resolve, reject) => {
+    if (!worker) {
+      try { worker = new Worker('bg/worker.js?v=2', { type: 'module' }); }
+      catch (err) { return reject(err); }
+    }
+    const id = ++job;
+    const small = document.createElement('canvas'); small.width = small.height = MODEL;
+    const sx = small.getContext('2d');
+    sx.fillStyle = '#fff'; sx.fillRect(0, 0, MODEL, MODEL);
+    sx.drawImage(c, 0, 0, MODEL, MODEL);
+    const rgba = sx.getImageData(0, 0, MODEL, MODEL).data;
+
+    worker.onerror = e => { worker = null; reject(new Error(e.message || 'worker')); };
+    worker.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'progress') busy('প্রথমবার টুল লোড হচ্ছে… একটু অপেক্ষা করুন', m.value);
+      else if (m.type === 'working') busy('ব্যাকগ্রাউন্ড মোছা হচ্ছে…', null);
+      else if (m.type === 'error' && m.id === id) reject(new Error(m.message));
+      else if (m.type === 'done' && m.id === id) {
+        const mask = document.createElement('canvas'); mask.width = mask.height = MODEL;
+        const md = new ImageData(MODEL, MODEL);
+        for (let j = 0, i = 3; j < m.alpha.length; j++, i += 4) md.data[i] = m.alpha[j] < 10 ? 0 : m.alpha[j];
+        mask.getContext('2d').putImageData(md, 0, 0);
+        const out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
+        const ox = out.getContext('2d');
+        ox.drawImage(c, 0, 0);
+        ox.globalCompositeOperation = 'destination-in';
+        ox.imageSmoothingQuality = 'high';
+        ox.drawImage(mask, 0, 0, c.width, c.height);
+        resolve(out);
+      }
+    };
+    busy('ব্যাকগ্রাউন্ড মোছা হচ্ছে…', null);
+    worker.postMessage({ id, rgba }, [rgba.buffer]);
+  });
+}
+
+function setPhoto(c) {
+  photo = c; dx = dy = 0; sizeEl.value = 100;
+  $('adjust').hidden = false;
+  $('download').disabled = false;
+  $('pickText').textContent = '📷 অন্য ছবি দিন';
+  cv.classList.add('has');
+  render();
+}
+
+$('photo').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  msg.textContent = ''; $('opaqueWarn').hidden = true;
+  const img = new Image();
+  img.onerror = () => { msg.textContent = 'ছবিটা খোলা যায়নি। JPG বা PNG ছবি দিন।'; };
+  img.onload = async () => {
+    const c = toCanvas(img, 1800);
+    URL.revokeObjectURL(img.src);
+    if (alreadyCutOut(c)) return setPhoto(trim(c));
+    $('download').disabled = true;
+    try {
+      const cut = await removeBackground(c);
+      setPhoto(trim(cut));
+    } catch (err) {
+      console.error(err);
+      $('opaqueWarn').hidden = false;
+      setPhoto(c);
+    } finally { busy(''); }
+  };
+  img.src = URL.createObjectURL(file);
+  e.target.value = '';
+});
+
+// ---------- drag photo or text ----------
+let drag = null;
+const toCard = e => { const r = cv.getBoundingClientRect(), k = W / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k }; };
+const inText = p => textBox && p.x >= textBox.x && p.x <= textBox.x + textBox.w && p.y >= textBox.y && p.y <= textBox.y + textBox.h;
+
+cv.addEventListener('pointerdown', e => {
+  const p = toCard(e), onText = inText(p);
+  if (!onText && !photo) return;
+  drag = { what: onText ? 'text' : 'photo', x: e.clientX, y: e.clientY, ox: onText ? tx : dx, oy: onText ? ty : dy };
+  cv.setPointerCapture(e.pointerId); cv.classList.add('drag');
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) { cv.style.cursor = inText(toCard(e)) || photo ? 'grab' : ''; return; }
+  const k = toCard(e).k, nx = drag.ox + (e.clientX - drag.x) * k, ny = drag.oy + (e.clientY - drag.y) * k;
+  if (drag.what === 'text') { tx = nx; ty = ny; } else { dx = nx; dy = ny; }
+  render();
+});
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { drag = null; cv.classList.remove('drag'); });
+
+for (const el of [nameEl, desigEl, sizeEl, tsizeEl]) el.addEventListener('input', () => render());
+$('reset').addEventListener('click', () => { dx = dy = tx = ty = 0; sizeEl.value = 100; tsizeEl.value = 100; render(); });
+
+// ---------- download ----------
+$('download').addEventListener('click', async () => {
+  render(true);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const safe = (nameEl.value.trim() || 'card').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
+  const filename = `TimesToday_NewYear_${safe}.png`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg.textContent = 'কার্ড ডাউনলোড হয়েছে।';
+});
+
+// ---------- start ----------
+tpl.onload = () => render();
+tpl.src = 'template.jpg';
+render();
+if (document.fonts) {
+  Promise.all([
+    document.fonts.load('700 53px Montserrat'), document.fonts.load('400 36px Montserrat'),
+    document.fonts.load('700 53px "Hind Siliguri"', 'ক'), document.fonts.load('400 36px "Hind Siliguri"', 'ক'),
+    document.fonts.load('600 40px "Hind Siliguri"', 'ক')
+  ]).then(() => render(), () => render());
+}
+</script>
+
+</body>
+</html>
