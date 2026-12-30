@@ -210,7 +210,7 @@ function busy(text, fraction) {
 function removeBackground(c) {
   return new Promise((resolve, reject) => {
     if (!worker) {
-      try { worker = new Worker('bg/worker.js?v=2', { type: 'module' }); }
+      try { worker = new Worker('worker.js?v=3', { type: 'module' }); }
       catch (err) { return reject(err); }
     }
     const id = ++job;
